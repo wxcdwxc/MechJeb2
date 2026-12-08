@@ -1,4 +1,4 @@
-﻿extern alias JetBrainsAnnotations;
+extern alias JetBrainsAnnotations;
 using System;
 using JetBrainsAnnotations::JetBrains.Annotations;
 using KSP.Localization;
@@ -193,6 +193,9 @@ namespace MuMech
                 GUILayout.Label(tgo, GuiUtils.LayoutWidth(100));
                 GUILayout.Label(pitch, GuiUtils.LayoutWidth(100));
                 GUILayout.EndHorizontal();
+                GUILayout.BeginHorizontal();
+                GUILayout.Label(pitchf, GuiUtils.LayoutWidth(100)); // 关机时刻俯仰角
+                GUILayout.EndHorizontal();
                 GUIStyle si;
                 if (Core.Guidance.IsStable())
                     si = GuiUtils.GreenLabel;
@@ -327,7 +330,7 @@ namespace MuMech
         }
 
         private DateTime _lastRefresh = DateTime.MinValue;
-        private string   vgo, heading, tgo, pitch, label26, label27, label28, n, label29, znorm, label30, launchTimer, autopilotStatus;
+        private string   vgo, heading, tgo, pitch, pitchf, label26, label27, label28, n, label29, znorm, label30, launchTimer, autopilotStatus;
         private TimeSpan _refreshInterval = TimeSpan.FromSeconds(0.1);
 
         [UsedImplicitly]
@@ -345,6 +348,7 @@ namespace MuMech
             heading = $"heading: {Core.Guidance.Heading:F1}";
             tgo     = $"tgo: {Core.Guidance.Tgo:F3}";
             pitch   = $"pitch: {Core.Guidance.Pitch:F1}";
+            pitchf  = $"pitch_f: {Core.Guidance.PitchAtCutoff:F1}";
             label26 = $"{CachedLocalizer.Instance.MechJebAscentLabel26}{Core.Guidance.Status}";
             label27 = $"{CachedLocalizer.Instance.MechJebAscentLabel27}{Core.Glueball.SuccessfulConverges}";
             label28 = $"{CachedLocalizer.Instance.MechJebAscentLabel28}{Core.Glueball.LastLmStatus}";

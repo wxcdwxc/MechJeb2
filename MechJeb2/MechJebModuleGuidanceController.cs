@@ -1,4 +1,4 @@
-﻿/*
+/*
  * Copyright Lamont Granquist (lamont@scriptkiddie.org)
  * Dual licensed under the MIT (MIT-LICENSE) license
  * and GPLv2 (GPLv2-LICENSE) license or any later version.
@@ -39,6 +39,9 @@ namespace MuMech
         public double Tgo;
         public double VGO;
         public double StartCoast;
+
+        // 最新解算在"关机时刻"（最后一个阶段的结束时刻，即入轨关机点）的制导俯仰角，单位：度
+        public double PitchAtCutoff;
 
         public Solution? Solution;
 
@@ -341,6 +344,11 @@ namespace MuMech
                 Inertial                       = inertial.V3ToWorldRotated();
                 Tgo                            = Solution.Tgo(VesselState.time);
                 VGO                            = Solution.Vgo(VesselState.time);
+
+                // 关机时刻的俯仰角：Tf 是解算最后一个阶段的结束时刻，取该时刻的推力方向换算出的俯仰角
+                double pitchAtCutoff = Rad2Deg(Solution.PitchAndHeading(Solution.Tf).pitch);
+                if (!double.IsNaN(pitchAtCutoff))
+                    PitchAtCutoff = pitchAtCutoff;
             }
             /* else leave pitch and heading at the last values, also stop updating vgo/tgo */
         }
