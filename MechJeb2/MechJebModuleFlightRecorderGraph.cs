@@ -71,6 +71,11 @@ namespace MuMech
 
         private bool paused;
 
+        private MechJebAscentProfile _profile;
+        private string               _profileNote = "";
+        private double               _profileMinPitch;
+        private double               _profileMaxPitch;
+
         private float hPos;
 
         private bool follow = true;
@@ -172,6 +177,11 @@ namespace MuMech
                 ? recorder.Maximums[(int)MechJebModuleFlightRecorder.RecordType.DOWN_RANGE]
                 : recorder.Maximums[(int)MechJebModuleFlightRecorder.RecordType.TIME_SINCE_MARK]);
 
+            if (!downrange && _profile != null &&
+                graphStates[(int)MechJebModuleFlightRecorder.RecordType.PITCH].display &&
+                _profile.Duration > maxX)
+                maxX = (float)_profile.Duration;
+
             double maxXScaled = (downrange ? maxX : maxX / precision) / width;
             double autoScaleX = Math.Max(Math.Ceiling(Math.Log(maxXScaled, 2)), 0);
             double manualScaleX = downrange ? downrangeScale : timeScale;
@@ -238,6 +248,38 @@ namespace MuMech
             GUILayout.Label(
                 Localizer.Format("#MechJeb_Flightrecord_Label3", (100 * recorder.HistoryIdx / (float)recorder.History.Length).ToString("F1")),
                 GUILayout.ExpandWidth(false)); //Storage: <<1>> %
+
+            GUILayout.EndHorizontal();
+
+            GUILayout.BeginHorizontal();
+
+            if (GUILayout.Button("绘制参考轨迹", GUILayout.ExpandWidth(false)))
+            {
+                _profile = MechJebAscentProfile.TryLoad(out string error);
+
+                if (_profile != null)
+                {
+                    downrange = false;
+                    graphStates[(int)MechJebModuleFlightRecorder.RecordType.PITCH].display = true;
+                    _profileMinPitch = double.MaxValue;
+                    _profileMaxPitch = double.MinValue;
+
+                    for (int i = 0; i < _profile.Pitch.Length; i++)
+                    {
+                        _profileMinPitch = Math.Min(_profileMinPitch, _profile.Pitch[i]);
+                        _profileMaxPitch = Math.Max(_profileMaxPitch, _profile.Pitch[i]);
+                    }
+
+                    _profileNote = "参考轨迹: " + _profile.Craft;
+                }
+                else
+                {
+                    _profileNote = "读取失败: " + error;
+                }
+            }
+
+            if (!string.IsNullOrEmpty(_profileNote))
+                GUILayout.Label(_profileNote, GUILayout.ExpandWidth(false));
 
             GUILayout.EndHorizontal();
 
@@ -528,6 +570,10 @@ namespace MuMech
                 if (stages)
                     DrawnStages(r, scaleX, downrange);
 
+                if (_profile != null && !downrange &&
+                    graphStates[(int)MechJebModuleFlightRecorder.RecordType.PITCH].display)
+                    DrawnProfile(r, hPos, scaleX);
+
                 if (graphStates[(int)MechJebModuleFlightRecorder.RecordType.ALTITUDE_ASL].display)
                     DrawnPath(r, MechJebModuleFlightRecorder.RecordType.ALTITUDE_ASL, hPos, scaleX, downrange, XKCDColors.White);
                 if (graphStates[(int)MechJebModuleFlightRecorder.RecordType.ALTITUDE_TRUE].display)
@@ -591,6 +637,57 @@ namespace MuMech
             {
                 GUI.Label(new Rect(r.xMin - w, yBase - (float)(invScaleY * state.labelsPos[i]) - h * 0.5f, w, h), state.labels[i],
                     GuiUtils.MiddleRightLabel);
+            }
+        }
+
+        private void DrawnProfile(Rect r, float hPos, double scaleX)
+        {
+            if (_profile == null || _profile.Pitch.Length < 2)
+                return;
+
+            graphState graphState = graphStates[(int)MechJebModuleFlightRecorder.RecordType.PITCH];
+
+            double scaleY = (graphState.maximum - graphState.minimum) / height;
+
+            if (scaleY <= 0)
+                return;
+
+            double invScaleX = 1 / scaleX;
+            double invScaleY = 1 / scaleY;
+
+            float xBase = (float)(r.xMin - hPos * invScaleX);
+            float yBase = r.yMax + (float)(graphState.minimum * invScaleY);
+
+            int n = _profile.Pitch.Length;
+            int i = 0;
+
+            while (i < n && xBase + (float)(i * _profile.Step * invScaleX) <= r.xMin)
+                i++;
+
+            if (i >= n)
+                return;
+
+            var p1 = new Vector2(xBase + (float)(i * _profile.Step * invScaleX),
+                yBase - (float)(_profile.Pitch[i] * invScaleY));
+            var p2 = new Vector2();
+
+            while (i < n)
+            {
+                p2.x = xBase + (float)(i * _profile.Step * invScaleX);
+
+                if (p2.x > r.xMax)
+                    break;
+
+                p2.y = yBase - (float)(_profile.Pitch[i] * invScaleY);
+
+                if (r.Contains(p2) && ((p1 - p2).sqrMagnitude >= 1.0 || i < 2))
+                {
+                    Drawing.DrawLine(p1, p2, XKCDColors.Orange, 2, true);
+                    p1.x = p2.x;
+                    p1.y = p2.y;
+                }
+
+                i++;
             }
         }
 
@@ -687,6 +784,21 @@ namespace MuMech
                 {
                     change                 = true;
                     graphStates[t].minimum = recorder.Minimums[t] - Math.Abs(recorder.Minimums[t] * 0.2);
+                }
+
+                if (_profile != null && t == (int)MechJebModuleFlightRecorder.RecordType.PITCH)
+                {
+                    if (graphStates[t].maximum < _profileMaxPitch)
+                    {
+                        change                 = true;
+                        graphStates[t].maximum = _profileMaxPitch;
+                    }
+
+                    if (graphStates[t].minimum > _profileMinPitch)
+                    {
+                        change                 = true;
+                        graphStates[t].minimum = _profileMinPitch;
+                    }
                 }
 
                 if (graphStates[t].labels == null)
