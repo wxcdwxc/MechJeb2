@@ -15,7 +15,7 @@ heading、发射窗口、油门、分级、ullage、RCS、终止制导全部仍�
 
 ## 弹道文件
 
-路径固定：`GameData/AscentPlanner/Profiles/ascent_profile.cfg`
+路径固定：`GameData/AscentPlanner/Plugins/PluginData/ascent_profile.cfg`
 
 ```
 ASCENTPROFILE

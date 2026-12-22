@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Globalization;
 using System.IO;
 using UnityEngine;
@@ -8,14 +8,14 @@ namespace MuMech
     /// <summary>
     /// 从 AscentPlanner 生成的弹道文件读取俯仰角表。
     ///
-    /// 文件位置固定：GameData/AscentPlanner/Profiles/ascent_profile.cfg
+    /// 文件位置固定：GameData/AscentPlanner/Plugins/PluginData/ascent_profile.cfg
     /// 内容：craft / created / duration / step / lastStage / count / pitch（空格分隔的俯仰角，度）
     ///
     /// 这个类只负责"读 + 查表"，不参与任何控制逻辑；读失败时由调用方保持 MJ 原有行为并给出提示。
     /// </summary>
     public sealed class MechJebAscentProfile
     {
-        public const string RelativePath = "GameData/AscentPlanner/Profiles/ascent_profile.cfg";
+        public const string RelativePath = "GameData/AscentPlanner/Plugins/PluginData/ascent_profile.cfg";
 
         public string   Craft     = "";
         public double   Created;
